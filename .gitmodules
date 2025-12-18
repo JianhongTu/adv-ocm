@@ -1,0 +1,3 @@
+[submodule "docker/deepseek/repo/docker/deepseek/repo"]
+	path = docker/deepseek/repo/docker/deepseek/repo
+	url = https://github.com/deepseek-ai/DeepSeek-OCR.git
