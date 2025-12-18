@@ -1,0 +1,67 @@
+FROM nvidia/cuda:11.8.0-cudnn8-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    CUDA_HOME=/usr/local/cuda \
+    PATH=/usr/local/cuda/bin:${PATH} \
+    LD_LIBRARY_PATH=/usr/local/cuda/lib64:${LD_LIBRARY_PATH} \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1
+
+# System deps (build tools needed for flash-attn)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    build-essential \
+    cmake \
+    ninja-build \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install micromamba (lightweight conda) and create Python 3.12.9 env
+ENV MAMBA_ROOT_PREFIX=/opt/micromamba
+RUN curl -fsSL https://micro.mamba.pm/api/micromamba/linux-64/latest \
+  | tar -xvj -C /usr/local/bin --strip-components=1 bin/micromamba
+
+RUN micromamba create -y -n deepseek-ocr -c conda-forge \
+    python=3.12.9 \
+    pip \
+  && micromamba clean -a -y
+
+# Make the env the default Python on PATH
+ENV CONDA_DEFAULT_ENV=deepseek-ocr \
+    PATH=/opt/micromamba/envs/deepseek-ocr/bin:${PATH}
+
+WORKDIR /app
+
+COPY docker/deepseek/requirements.txt /app/docker/deepseek/requirements.txt
+
+# Your required installs (use python -m pip to ensure the conda Python)
+RUN python -m pip install --upgrade pip setuptools wheel
+
+RUN python -m pip install torch==2.6.0 torchvision==0.21.0 torchaudio==2.6.0 \
+    --index-url https://download.pytorch.org/whl/cu118
+
+# vLLM: install the cu118 abi3 wheel (works across CPython >=3.8)
+RUN python -m pip install \
+    https://github.com/vllm-project/vllm/releases/download/v0.8.5/vllm-0.8.5+cu118-cp38-abi3-manylinux1_x86_64.whl
+
+RUN python -m pip install -r docker/deepseek/requirements.txt
+
+# flash-attn needs nvcc, which is present in the CUDA *devel* base image
+RUN python -m pip install flash-attn==2.7.3 --no-build-isolation
+
+COPY . /app
+
+# Install DeepSeek-OCR from submodule
+RUN cd /app/docker/deepseek/repo && python -m pip install -r requirements.txt
+
+# Set PYTHONPATH to include DeepSeek-OCR and OmniDocBench
+ENV PYTHONPATH=/app/docker/deepseek/repo:/app
+
+RUN useradd -m -u 1000 deepseek && \
+    chown -R deepseek:deepseek /app
+
+USER deepseek
+CMD ["/bin/bash"]

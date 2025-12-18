@@ -19,3 +19,16 @@ old_tools
 old_trace
 result/
 configs/
+
+results/
+demo_data/*
+
+# Dataset specific ignores
+images/
+README_ZH.md
+OmniDocBench.json
+show_pdf_types_1.png
+show_pdf_types_2.png
+with_mask.json
+data_diversity.png
+.gitattributes

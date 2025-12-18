@@ -42,7 +42,6 @@
     {
         "gt": [
             1,
-            1,
             2,
             3,
             4,
@@ -64,6 +63,7 @@
             4,
             5,
             6,
+            1,
             9,
             10,
             11,
@@ -75,11 +75,11 @@
             17
         ],
         "img_id": "docstructbench_llm-raw-scihub-o.O-j.chroma.2005.05.085.pdf_4.jpg",
-        "edit": 0.125,
+        "edit": 0.13333333333333333,
         "image_name": "docstructbench_llm-raw-scihub-o.O-j.chroma.2005.05.085.pdf_4.jpg",
-        "upper_len": 16,
+        "upper_len": 15,
         "metric": {
-            "Edit_dist": 0.125
+            "Edit_dist": 0.13333333333333333
         },
         "Edit_num": 2
     },
@@ -87,49 +87,39 @@
         "gt": [
             1,
             4,
-            6,
             7,
-            9,
             10,
             13,
-            15,
             16,
             19,
             22,
-            24,
             25,
             28,
-            30,
             31,
             34
         ],
         "pred": [
             1,
             4,
-            6,
             7,
-            24,
             10,
             13,
-            9,
-            15,
             16,
             19,
             22,
             25,
             28,
             31,
-            30,
             34
         ],
         "img_id": "docstructbench_llm-raw-scihub-o.O-j.physletb.2004.06.101.pdf_3.jpg",
-        "edit": 0.29411764705882354,
+        "edit": 0.0,
         "image_name": "docstructbench_llm-raw-scihub-o.O-j.physletb.2004.06.101.pdf_3.jpg",
-        "upper_len": 17,
+        "upper_len": 12,
         "metric": {
-            "Edit_dist": 0.29411764705882354
+            "Edit_dist": 0.0
         },
-        "Edit_num": 5
+        "Edit_num": 0
     },
     {
         "gt": [
@@ -142,18 +132,20 @@
         ],
         "pred": [
             1,
-            7,
+            2,
+            3,
             5,
-            6
+            6,
+            7
         ],
         "img_id": "docstructbench_dianzishu_zhongwenzaixian-o.O-60599898.pdf_30.jpg",
-        "edit": 0.5,
+        "edit": 0.0,
         "image_name": "docstructbench_dianzishu_zhongwenzaixian-o.O-60599898.pdf_30.jpg",
         "upper_len": 6,
         "metric": {
-            "Edit_dist": 0.5
+            "Edit_dist": 0.0
         },
-        "Edit_num": 3
+        "Edit_num": 0
     },
     {
         "gt": [
@@ -179,24 +171,23 @@
         "gt": [
             1,
             5,
-            7,
             8,
             9
         ],
         "pred": [
             1,
             5,
-            7,
-            8
+            8,
+            9
         ],
         "img_id": "docstructbench_dianzishu_zhongwenzaixian-o.O-61520814.pdf_185.jpg",
-        "edit": 0.2,
+        "edit": 0.0,
         "image_name": "docstructbench_dianzishu_zhongwenzaixian-o.O-61520814.pdf_185.jpg",
-        "upper_len": 5,
+        "upper_len": 4,
         "metric": {
-            "Edit_dist": 0.2
+            "Edit_dist": 0.0
         },
-        "Edit_num": 1
+        "Edit_num": 0
     },
     {
         "gt": [
@@ -227,7 +218,6 @@
             8,
             13,
             15,
-            15,
             18,
             22,
             26,
@@ -240,6 +230,7 @@
             3,
             4,
             8,
+            15,
             13,
             18,
             22,
@@ -248,11 +239,11 @@
             31
         ],
         "img_id": "jiaocaineedrop_Chapter9.pdf_46.jpg",
-        "edit": 0.15384615384615385,
+        "edit": 0.16666666666666666,
         "image_name": "jiaocaineedrop_Chapter9.pdf_46.jpg",
-        "upper_len": 13,
+        "upper_len": 12,
         "metric": {
-            "Edit_dist": 0.15384615384615385
+            "Edit_dist": 0.16666666666666666
         },
         "Edit_num": 2
     },
@@ -353,10 +344,12 @@
             1,
             2,
             3,
-            6,
             34,
+            6,
+            7,
             9,
-            15,
+            10,
+            12,
             11,
             28,
             29,
@@ -365,16 +358,17 @@
             33,
             38,
             18,
-            7
+            45,
+            30
         ],
         "img_id": "jiaocaineedrop_jiaocai_needrop_en_3361.jpg",
-        "edit": 0.5714285714285714,
+        "edit": 0.5357142857142857,
         "image_name": "jiaocaineedrop_jiaocai_needrop_en_3361.jpg",
         "upper_len": 28,
         "metric": {
-            "Edit_dist": 0.5714285714285714
+            "Edit_dist": 0.5357142857142857
         },
-        "Edit_num": 16
+        "Edit_num": 15
     },
     {
         "gt": [
@@ -517,15 +511,17 @@
             79,
             80
         ],
-        "pred": [],
+        "pred": [
+            61
+        ],
         "img_id": "newspaper_1cddf9d22ca549f3a86cf1512a3110cc_1.jpg",
-        "edit": 1.0,
+        "edit": 0.9863013698630136,
         "image_name": "newspaper_1cddf9d22ca549f3a86cf1512a3110cc_1.jpg",
         "upper_len": 73,
         "metric": {
-            "Edit_dist": 1.0
+            "Edit_dist": 0.9863013698630136
         },
-        "Edit_num": 73
+        "Edit_num": 72
     },
     {
         "gt": [
@@ -611,18 +607,20 @@
             26,
             27,
             9,
-            24,
+            10,
             14,
-            21
+            17,
+            21,
+            25
         ],
         "img_id": "eastmoney_62b4149b1612ce28d20f26cd5c5b2e18f80b26fca6e4452e090376a2fe72eae3.pdf_0.jpg",
-        "edit": 0.6,
+        "edit": 0.4666666666666667,
         "image_name": "eastmoney_62b4149b1612ce28d20f26cd5c5b2e18f80b26fca6e4452e090376a2fe72eae3.pdf_0.jpg",
         "upper_len": 15,
         "metric": {
-            "Edit_dist": 0.6
+            "Edit_dist": 0.4666666666666667
         },
-        "Edit_num": 9
+        "Edit_num": 7
     },
     {
         "gt": [
@@ -641,24 +639,26 @@
             15
         ],
         "pred": [
+            8,
             1,
             2,
-            11,
+            10,
             5,
             6,
             7,
             12,
             13,
             14,
-            15
+            15,
+            9
         ],
         "img_id": "yanbaopptmerge_0c79d327060dbf9f1582d03c235dadb039533a19091d2c0d24f2ad95d267f79b.pdf_2.jpg",
-        "edit": 0.38461538461538464,
+        "edit": 0.5384615384615384,
         "image_name": "yanbaopptmerge_0c79d327060dbf9f1582d03c235dadb039533a19091d2c0d24f2ad95d267f79b.pdf_2.jpg",
         "upper_len": 13,
         "metric": {
-            "Edit_dist": 0.38461538461538464
+            "Edit_dist": 0.5384615384615384
         },
-        "Edit_num": 5
+        "Edit_num": 7
     }
 ]

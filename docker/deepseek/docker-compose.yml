@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  deepseek-ocr:
+    build:
+      context: ../..
+      dockerfile: docker/deepseek/Dockerfile.deepseek
+    image: deepseek-ocr:latest
+    container_name: deepseek-ocr-inference
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - CUDA_VISIBLE_DEVICES=0
+      - HF_HOME=/root/.cache/huggingface
+    volumes:
+      - ../../:/app
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    working_dir: /app
+    command: python docker/deepseek/repo/DeepSeek-OCR-master/DeepSeek-OCR-vllm/run_dpsk_ocr_eval_batch.py
+    user: root
+    deploy:
+      resources:
+        limits:
+          memory: 12G
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    # Uncomment below for interactive mode
+    # stdin_open: true
+    # tty: true
+    # command: /bin/bash

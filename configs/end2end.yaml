@@ -21,7 +21,7 @@ end2end_eval:
     ground_truth:
       data_path: ./demo_data/omnidocbench_demo/OmniDocBench_demo.json
     prediction:
-      data_path: ./demo_data/end2end
+      data_path: ./results/dpsk
     match_method: quick_match
     # filter: 
     #   language: english
