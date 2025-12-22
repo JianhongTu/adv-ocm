@@ -57,7 +57,8 @@ class AdversarialSplitCreator:
                  seed: int = 42,
                  debug: bool = False,
                  num_workers: int = None,
-                 use_threading: bool = False):
+                 use_threading: bool = False,
+                 max_workers: bool = False):
         """
         Initialize the adversarial split creator
         
@@ -76,6 +77,9 @@ class AdversarialSplitCreator:
             debug: Enable debug output (default: False)
             num_workers: Number of worker processes/threads (default: CPU count * 2)
             use_threading: Use threading instead of processing (default: False)
+            max_workers: Allow using more than quarter of CPU cores (default: False)
+            use_shared_memory: Use shared memory for word_bbox_map (default: True)
+            max_workers: Allow using more than quarter of CPU cores (default: False)
         """
         self.dataset_json = dataset_json
         self.word_bbox_json = word_bbox_json
@@ -106,14 +110,24 @@ class AdversarialSplitCreator:
         self.redaction_color = 0 if redaction_color == 'black' else 255
         self.debug = debug
         
-        # Determine optimal number of workers
-        cpu_count = mp.cpu_count()
-        if num_workers is None:
-            self.num_workers = cpu_count * 2  # Default to 2x CPU count for better I/O utilization
-        else:
-            self.num_workers = num_workers
+        
         
         self.use_threading = use_threading
+        self.max_workers = max_workers
+        
+        # Determine optimal number of workers BEFORE validation
+        cpu_count = mp.cpu_count()
+        max_recommended = max(1, cpu_count // 4)  # Use max quarter of cores to avoid hogging resources
+        
+        if num_workers is None:
+            # Default: min(quarter of cores, 16) for balanced performance
+            self.num_workers = min(max_recommended, 16)
+        else:
+            # Cap user-specified workers to quarter of cores unless max_workers is set
+            if self.max_workers:
+                self.num_workers = min(num_workers, cpu_count)  # Allow up to all cores
+            else:
+                self.num_workers = min(num_workers, max_recommended)
         
         # Validate inputs
         self._validate_inputs()
@@ -1007,9 +1021,37 @@ class AdversarialSplitCreator:
         # Add additional fields needed for processing
         config_dict.update({
             'output_dir': str(self.output_dir),
-            'word_bbox_map': self.word_bbox_map,
             'debug': self.debug
         })
+        
+        # For word-level, pre-filter word_bbox_map to only include needed images
+        if self.level == 'word':
+            # Get list of image names we'll process
+            image_names_needed = set()
+            for sample in samples:
+                page_info = sample.get('page_info', {})
+                image_path = page_info.get('image_path', '')
+                if image_path:
+                    image_names_needed.add(os.path.basename(image_path))
+            
+            # Load only needed word bboxes
+            print(f"Loading word bboxes for {len(image_names_needed)} images...")
+            with open(self.word_bbox_json, 'r') as f:
+                all_word_results = json.load(f)
+            
+            filtered_word_bbox_map = {}
+            for result in all_word_results:
+                image_name = result['image_name']
+                if image_name in image_names_needed:
+                    filtered_word_bbox_map[image_name] = {
+                        'polys': result.get('polys', []),
+                        'texts': result.get('texts', [])
+                    }
+            
+            config_dict['word_bbox_map'] = filtered_word_bbox_map
+            print(f"Filtered word bbox map size: {len(filtered_word_bbox_map)} entries")
+        else:
+            config_dict['word_bbox_map'] = {}
         
         # Prepare arguments for workers
         worker_args = [(sample, dataset_dir, config_dict) for sample in samples]
@@ -1020,11 +1062,15 @@ class AdversarialSplitCreator:
         
         # Adjust number of workers
         actual_workers = min(self.num_workers, len(samples))
-        if not self.use_threading and actual_workers > mp.cpu_count():
-            actual_workers = mp.cpu_count()
-            print(f"Note: Using {actual_workers} workers (limited by CPU cores)")
-        else:
-            print(f"Processing with {actual_workers} workers ({'threads' if self.use_threading else 'processes'})...")
+        cpu_count = mp.cpu_count()
+        max_recommended = max(1, cpu_count // 4)
+        
+        if not self.max_workers and actual_workers > max_recommended:
+            print(f"Note: Limiting to {max_recommended} workers (quarter of {cpu_count} CPU cores)")
+            print(f"      Use --max-workers to allow more workers")
+            actual_workers = max_recommended
+        
+        print(f"Processing with {actual_workers} workers ({'threads' if self.use_threading else 'processes'})...")
         
         # Choose executor type
         executor_class = ThreadPoolExecutor if self.use_threading else ProcessPoolExecutor
@@ -1162,10 +1208,13 @@ Examples:
     parser.add_argument('--num-workers',
                        type=int,
                        default=None,
-                       help='Number of worker processes/threads (default: CPU count * 2)')
+                       help='Number of worker processes/threads (default: min(quarter of CPU cores, 16))')
     parser.add_argument('--use-threading',
                        action='store_true',
                        help='Use threading instead of multiprocessing (better for I/O bound tasks)')
+    parser.add_argument('--max-workers',
+                       action='store_true',
+                       help='Allow using more than quarter of CPU cores (use with caution)')
     
     args = parser.parse_args()
     
@@ -1184,7 +1233,8 @@ Examples:
         seed=args.seed,
         debug=args.debug,
         num_workers=args.num_workers,
-        use_threading=args.use_threading
+        use_threading=args.use_threading,
+        max_workers=args.max_workers
     )
     
     creator.create_adversarial_split(limit=args.limit)
