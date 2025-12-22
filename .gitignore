@@ -32,3 +32,5 @@ show_pdf_types_2.png
 with_mask.json
 data_diversity.png
 .gitattributes
+data/
+pred/
