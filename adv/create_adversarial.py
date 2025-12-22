@@ -57,8 +57,7 @@ class AdversarialSplitCreator:
                  seed: int = 42,
                  debug: bool = False,
                  num_workers: int = None,
-                 use_threading: bool = False,
-                 max_workers: bool = False):
+                 use_threading: bool = False):
         """
         Initialize the adversarial split creator
         
@@ -75,9 +74,8 @@ class AdversarialSplitCreator:
             redaction_color: Color for redaction ('black' or 'white', default: 'black')
             seed: Random seed for reproducibility
             debug: Enable debug output (default: False)
-            num_workers: Number of worker processes/threads (default: CPU count * 2)
+            num_workers: Number of worker processes/threads (default: 16)
             use_threading: Use threading instead of processing (default: False)
-            max_workers: Allow using more than quarter of CPU cores (default: False)
             use_shared_memory: Use shared memory for word_bbox_map (default: True)
             max_workers: Allow using more than quarter of CPU cores (default: False)
         """
@@ -113,21 +111,12 @@ class AdversarialSplitCreator:
         
         
         self.use_threading = use_threading
-        self.max_workers = max_workers
         
-        # Determine optimal number of workers BEFORE validation
-        cpu_count = mp.cpu_count()
-        max_recommended = max(1, cpu_count // 4)  # Use max quarter of cores to avoid hogging resources
-        
+        # Set default number of workers
         if num_workers is None:
-            # Default: min(quarter of cores, 16) for balanced performance
-            self.num_workers = min(max_recommended, 16)
+            self.num_workers = 16  # Default to 16 workers
         else:
-            # Cap user-specified workers to quarter of cores unless max_workers is set
-            if self.max_workers:
-                self.num_workers = min(num_workers, cpu_count)  # Allow up to all cores
-            else:
-                self.num_workers = min(num_workers, max_recommended)
+            self.num_workers = num_workers
         
         # Validate inputs
         self._validate_inputs()
@@ -1062,13 +1051,6 @@ class AdversarialSplitCreator:
         
         # Adjust number of workers
         actual_workers = min(self.num_workers, len(samples))
-        cpu_count = mp.cpu_count()
-        max_recommended = max(1, cpu_count // 4)
-        
-        if not self.max_workers and actual_workers > max_recommended:
-            print(f"Note: Limiting to {max_recommended} workers (quarter of {cpu_count} CPU cores)")
-            print(f"      Use --max-workers to allow more workers")
-            actual_workers = max_recommended
         
         print(f"Processing with {actual_workers} workers ({'threads' if self.use_threading else 'processes'})...")
         
@@ -1207,14 +1189,11 @@ Examples:
                        help='Enable debug output')
     parser.add_argument('--num-workers',
                        type=int,
-                       default=None,
-                       help='Number of worker processes/threads (default: min(quarter of CPU cores, 16))')
+                       default=16,
+                       help='Number of worker processes/threads (default: 16)')
     parser.add_argument('--use-threading',
                        action='store_true',
                        help='Use threading instead of multiprocessing (better for I/O bound tasks)')
-    parser.add_argument('--max-workers',
-                       action='store_true',
-                       help='Allow using more than quarter of CPU cores (use with caution)')
     
     args = parser.parse_args()
     
@@ -1233,8 +1212,7 @@ Examples:
         seed=args.seed,
         debug=args.debug,
         num_workers=args.num_workers,
-        use_threading=args.use_threading,
-        max_workers=args.max_workers
+        use_threading=args.use_threading
     )
     
     creator.create_adversarial_split(limit=args.limit)
