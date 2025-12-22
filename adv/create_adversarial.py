@@ -29,7 +29,7 @@ class PerturbationConfig:
     """Configuration for perturbation parameters"""
     perturbation_type: str  # 'noise', 'blur', 'resolution', 'flip', 'redaction'
     level: str  # 'page', 'block', 'word'
-    noise_ratio: float = 0.2  # Ratio of elements to perturb (for block/word level)
+    ratio: float = 0.2  # Ratio of elements to perturb (for block/word level)
     noise_std: float = 50.0  # Standard deviation for Gaussian noise
     blur_kernel: int = 5  # Kernel size for blur (must be odd)
     resolution_scale: float = 0.5  # Scale factor for resolution reduction
@@ -49,7 +49,7 @@ class AdversarialSplitCreator:
                  output_dir: str = 'data/OmniDocBench',
                  level: str = 'block',
                  perturbation_type: str = 'noise',
-                 noise_ratio: float = 0.2,
+                 ratio: float = 0.2,
                  noise_std: float = 50.0,
                  blur_kernel: int = 5,
                  resolution_scale: float = 0.5,
@@ -67,7 +67,7 @@ class AdversarialSplitCreator:
             output_dir: Base output directory (default: data/OmniDocBench)
             level: Perturbation level ('block', 'word', or 'page')
             perturbation_type: Type of perturbation ('noise', 'blur', 'resolution', 'flip', 'redaction')
-            noise_ratio: Ratio of polygons to perturb (default: 0.2 = 20%)
+            ratio: Ratio of elements to perturb (default: 0.2 = 20%)
             noise_std: Standard deviation for Gaussian noise (default: 50.0)
             blur_kernel: Kernel size for blur (default: 5, must be odd)
             resolution_scale: Scale factor for resolution reduction (default: 0.5)
@@ -84,7 +84,7 @@ class AdversarialSplitCreator:
         self.config = PerturbationConfig(
             perturbation_type=perturbation_type,
             level=level,
-            noise_ratio=noise_ratio,
+            ratio=ratio,
             noise_std=noise_std,
             blur_kernel=blur_kernel,
             resolution_scale=resolution_scale,
@@ -100,7 +100,8 @@ class AdversarialSplitCreator:
         # Set instance variables for backward compatibility
         self.level = level
         self.perturbation_type = perturbation_type
-        self.noise_ratio = noise_ratio
+        self.ratio = ratio
+        self.noise_ratio = ratio  # Keep for backward compatibility
         self.noise_std = noise_std
         self.redaction_color = 0 if redaction_color == 'black' else 255
         self.debug = debug
@@ -149,8 +150,8 @@ class AdversarialSplitCreator:
         if self.config.resolution_scale <= 0 or self.config.resolution_scale > 1:
             raise ValueError("resolution_scale must be between 0 and 1")
         
-        if self.noise_ratio <= 0 or self.noise_ratio > 1:
-            raise ValueError("noise_ratio must be between 0 and 1")
+        if self.ratio <= 0 or self.ratio > 1:
+            raise ValueError("ratio must be between 0 and 1")
     
     def _load_word_bboxes(self):
         """Load word bounding boxes from word_bbox_results.json"""
@@ -376,7 +377,7 @@ class AdversarialSplitCreator:
         config = PerturbationConfig(
             perturbation_type=config_dict['perturbation_type'],
             level=config_dict['level'],
-            noise_ratio=config_dict.get('noise_ratio', 0.2),
+            ratio=config_dict.get('ratio', config_dict.get('noise_ratio', 0.2)),  # Support both for backward compatibility
             noise_std=config_dict.get('noise_std', 50.0),
             blur_kernel=config_dict.get('blur_kernel', 5),
             resolution_scale=config_dict.get('resolution_scale', 0.5),
@@ -503,7 +504,7 @@ class AdversarialSplitCreator:
             return image
         
         # Randomly select valid word polygons
-        num_to_perturb = max(1, int(len(valid_indices) * config.noise_ratio))
+        num_to_perturb = max(1, int(len(valid_indices) * config.ratio))
         num_to_perturb = min(num_to_perturb, len(valid_indices))
         selected_indices = random.sample(valid_indices, num_to_perturb)
         selected_polys = [polys[i] for i in selected_indices]
@@ -564,7 +565,7 @@ class AdversarialSplitCreator:
             return image
         
         # Randomly select polygons
-        num_to_perturb = max(1, int(len(all_polys) * config.noise_ratio))
+        num_to_perturb = max(1, int(len(all_polys) * config.ratio))
         selected_polys = random.sample(all_polys, num_to_perturb)
         
         # Create combined mask
@@ -904,7 +905,7 @@ class AdversarialSplitCreator:
             return image
         
         # Randomly select valid word polygons to add noise to
-        num_to_noise = max(1, int(len(valid_indices) * self.noise_ratio))
+        num_to_noise = max(1, int(len(valid_indices) * self.ratio))
         num_to_noise = min(num_to_noise, len(valid_indices))
         selected_indices = random.sample(valid_indices, num_to_noise)
         selected_polys = [polys[i] for i in selected_indices]
@@ -956,7 +957,7 @@ class AdversarialSplitCreator:
             return image
         
         # Randomly select polygons to add noise to
-        num_to_noise = max(1, int(len(all_polys) * self.noise_ratio))
+        num_to_noise = max(1, int(len(all_polys) * self.ratio))
         selected_polys = random.sample(all_polys, num_to_noise)
         
         # Create combined mask
@@ -994,7 +995,7 @@ class AdversarialSplitCreator:
         print(f"Output directory: {self.images_dir}")
         print(f"Number of workers: {self.num_workers}")
         if self.level != 'page':
-            print(f"Noise ratio: {self.noise_ratio * 100:.0f}%")
+            print(f"Perturbation ratio: {self.ratio * 100:.0f}%")
         if self.perturbation_type == 'noise':
             print(f"Noise std: {self.noise_std}")
         else:
@@ -1080,7 +1081,7 @@ Examples:
   python adv/create_adversarial.py --level page --type resolution --resolution-scale 0.3 --limit 10
   
   # Block-level flip perturbation with custom parameters
-  python adv/create_adversarial.py --level block --type flip --noise-ratio 0.4 --limit 10
+  python adv/create_adversarial.py --level block --type flip --ratio 0.4 --limit 10
   
   # Word-level redaction with threading
   python adv/create_adversarial.py --level word --type redaction --use-threading --num-workers 32 --limit 10
@@ -1113,15 +1114,21 @@ Examples:
                        default='noise',
                        help='Perturbation type: noise (Gaussian noise), blur (Gaussian blur), resolution (reduce PPI), flip (upside-down), or redaction (black/white out)')
     
-    # Noise parameters
-    parser.add_argument('--noise-ratio',
+    # Perturbation parameters
+    parser.add_argument('--ratio',
                        type=float,
                        default=0.2,
-                       help='Ratio of polygons to perturb (default: 0.2 = 20%%, ignored for page level)')
+                       help='Ratio of elements to perturb (default: 0.2 = 20%%, ignored for page level)')
     parser.add_argument('--noise-std',
                        type=float,
                        default=50.0,
                        help='Standard deviation for Gaussian noise (default: 50.0, only for noise type)')
+    
+    # Legacy support for --noise-ratio (deprecated)
+    parser.add_argument('--noise-ratio',
+                       type=float,
+                       dest='ratio',
+                       help=argparse.SUPPRESS)  # Hidden, maps to --ratio
     
     # Blur parameters
     parser.add_argument('--blur-kernel',
@@ -1169,7 +1176,7 @@ Examples:
         output_dir=args.output_dir,
         level=args.level,
         perturbation_type=args.type,
-        noise_ratio=args.noise_ratio,
+        ratio=args.ratio,
         noise_std=args.noise_std,
         blur_kernel=args.blur_kernel,
         resolution_scale=args.resolution_scale,
